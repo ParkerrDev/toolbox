@@ -5,7 +5,7 @@ cargo fmt --all -- --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
 cargo build --release --locked
-shellcheck check.sh install.sh
+shellcheck check.sh install.sh tests/overlay.sh
 uv sync --locked --python 3.13
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .

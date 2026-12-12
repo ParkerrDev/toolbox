@@ -3,15 +3,8 @@
   "id": "io.github.parkerrdev.toolbox",
   "name": "Toolbox",
   "author": "ParkerrDev",
-  "version": "0.1.0",
-  "description": "Search local utilities from the Omarchy menu or use a selection in Files.",
-  "kinds": ["bar-widget"],
-  "entryPoints": {"barWidget": "plugin/Toolbox.qml"},
-  "barWidget": {
-    "displayName": "Toolbox",
-    "description": "Find a conversion or edit a file",
-    "category": "Tools",
-    "defaultSection": "right",
-    "allowMultiple": false
-  }
+  "version": "0.2.0",
+  "description": "Run local tools from Super+Space or a Files selection in a keyboard-driven menu.",
+  "kinds": ["overlay"],
+  "entryPoints": {"overlay": "plugin/Toolbox.qml"}
 }

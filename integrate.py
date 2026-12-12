@@ -5,6 +5,7 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -129,7 +130,33 @@ def write(path, data, mode=0o644):
     tmp.replace(path)
 
 
-def change(home, runtime, remove=False, agents=False):
+def shell_plugins():
+    result = subprocess.run(
+        ["omarchy-shell", "shell", "listPlugins"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return {row["id"]: row for row in json.loads(result.stdout)}
+
+
+def refresh_menu(remove):
+    subprocess.run(
+        ["omarchy-shell", "shell", "rescanPlugins"],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+    if not remove:
+        plugin = shell_plugins().get(ID, {})
+        if plugin.get("kinds") != ["overlay"]:
+            raise RuntimeError("Omarchy has not registered the Toolbox overlay")
+        if not plugin["enabled"]:
+            subprocess.run(["omarchy", "plugin", "enable", ID], check=True)
+        if not shell_plugins()[ID]["enabled"]:
+            raise RuntimeError("Could not enable the Toolbox menu")
+
+
+def change(home, runtime, remove=False, agents=False, live=False):
     config = home / ".config/omarchy"
     data = Path(os.getenv("XDG_DATA_HOME") or home / ".local/share")
     state = runtime / "integration.json"
@@ -164,6 +191,8 @@ def change(home, runtime, remove=False, agents=False):
         ):
             raise FileExistsError(f"Preserving modified or unrelated file {target}")
     if remove:
+        if live and previous and shell_plugins().get(ID, {}).get("enabled"):
+            subprocess.run(["omarchy", "plugin", "disable", ID], check=True)
         for target in previous:
             path = Path(target)
             path.unlink(missing_ok=True)
@@ -188,9 +217,15 @@ def change(home, runtime, remove=False, agents=False):
         if m.exists() and m.read_bytes() != before:
             raise ValueError("Menu changed during setup")
         write(m, after, stat.S_IMODE(m.stat().st_mode) if m.exists() else 0o644)
+    if live:
+        refresh_menu(remove)
 
 
 if __name__ == "__main__":
     change(
-        Path.home(), Path(sys.argv[1]), "--remove" in sys.argv, "--agents" in sys.argv
+        Path.home(),
+        Path(sys.argv[1]),
+        "--remove" in sys.argv,
+        "--agents" in sys.argv,
+        "--live" in sys.argv,
     )

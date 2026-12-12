@@ -1,10 +1,14 @@
 # Toolbox
 
-Search for an action with **Super+Space**, or right-click a selection in **Files**. Convert a batch of pictures, reorder a PDF, extract a clip, or clean up text. Toolbox starts on demand. It saves new files and leaves the sources alone.
+Press **Super+Space**, type a tool name and press **Enter**. Toolbox keeps the input, choices and result in one Omarchy menu. It opens on demand and closes when you copy or save.
+
+- **Format JSON**. Paste text, press Enter to see the result, then Enter again to copy.
+- **Resize an image**. In Files, right-click a picture and choose **Image Tools → Resize**. Enter the width in pixels, check the preview and press Enter to save beside the original.
+- **Convert images**. Select pictures in Files, choose **Image Tools → Convert**, then pick the new format. Toolbox adds a number if a filename already exists.
 
 ## Install on Omarchy
 
-Install Rust with Cargo, uv, FFmpeg, file, fontconfig, librsvg, Tesseract with English data and GnuPG. Screen capture uses wf-recorder. The desktop needs a working Wayland Qt setup. The installer uses uv to resolve the locked Python 3.13 environment and downloads two tokenizer vocabularies.
+Install Rust with Cargo, uv, FFmpeg, file, fontconfig, librsvg, Tesseract with English data and GnuPG. Screen capture uses wf-recorder. The menu uses Omarchy's Quickshell, wl-clipboard and notify-send. The installer uses uv to resolve the locked Python 3.13 environment and downloads two tokenizer vocabularies.
 
 ```sh
 git clone https://github.com/ParkerrDev/toolbox.git
@@ -12,13 +16,23 @@ cd toolbox
 ./install.sh
 ```
 
-The installer adds one Toolbox section to the existing menu, installs a Folio plugin, copies the runtime to the user data directory and links the launcher in `~/.local/bin`. F5 reloads plugins in an existing Files window. An optional bar button is available in the Omarchy widget chooser. Installing only the widget does not install the engine.
+The installer adds searchable actions to Super+Space, enables the menu overlay and installs a Folio plugin. It links the launcher in `~/.local/bin`. Press **F5** in an existing Files window to refresh its actions. If installed outside a running Omarchy session, run `omarchy-shell shell rescanPlugins` and `omarchy plugin enable io.github.parkerrdev.toolbox` once in the session.
 
-- **Super+Space** searches the whole menu. Try `resize image`, `merge pdf`, `qr code` or `format json`.
-- **Files** offers shortcuts for images, PDFs, text, audio and video. **Open in Toolbox** keeps the selection available for other actions.
-- **Ctrl+K** searches within the window. Use the arrow keys and Enter to select a tool. **Ctrl+O** opens files and **Ctrl+Enter** runs the current operation.
-- **Photo Editor** treats the first picture as a base and any additional pictures as overlays. Drag on the image for a crop. Preview, then use the result as the next input or undo a step. **Ctrl+S** chooses a folder for a copy. Repeated filenames get a numbered suffix.
-- **Ctrl+Shift+C** copies the result. Closing the window clears its temporary files. Save the results you want to keep.
+## In the menu
+
+Type to filter, use **↑** and **↓** to choose, then press **Enter** or click a row. **Esc** clears the search, goes back one step or closes the menu. Click outside to dismiss it. Unsaved results last until the menu closes.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+K | Find another tool. Files stay selected. |
+| Shift+Enter | Insert a line break in text. |
+| Ctrl+O | Choose files from the input or settings menu. |
+| Tab | Select several files in order, or reach the extra action below a text field. |
+| Ctrl+Enter | Apply settings. |
+| Ctrl+C | Copy a result. |
+| Ctrl+S | Save a copy beside the source, or in Downloads when available. |
+
+**Save to folder** lets you pick a destination. **Use in another tool** carries the result forward and **Undo last step** returns to the prior result. In **Photo Editor**, drag on the picture to crop. The first selected picture is the base and additional pictures are overlays. Browser tests and HTML playgrounds offer an explicit **Save and open in browser** action.
 
 Rerun the installer to update. It refuses to replace edited integration files or a modified managed menu section. `./install.sh --remove` removes its desktop entries, launcher and installed skill, retaining the runtime and package caches. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
 
@@ -47,6 +61,6 @@ Give file inputs as absolute paths. Set `output` to an existing absolute directo
 
 ## Checks
 
-Run `./check.sh` with Rustfmt, Clippy and ShellCheck installed. It checks the Rust launcher, Python code, catalog, example executions, generated artifacts, protocol and reversible installation. On Omarchy it also checks the widget manifest and installed menu models using Node. The graphical regression test in [tests/desktop.py](tests/desktop.py) is for a separate test desktop.
+Run `./check.sh` with Rustfmt, Clippy and ShellCheck installed. It checks the Rust launcher, Python code, catalog, example executions, generated artifacts, protocol and reversible installation. On Omarchy it also checks the overlay manifest and menu models using Node. With agent-ws and jq installed, run [tests/overlay.sh](tests/overlay.sh) for a graphical test on a disposable desk. Add `--installed` to test the installed launcher and overlay.
 
 [Coverage and limits](COVERAGE.md) explains what was compared, what was tested and which features are narrower than the reference sites.

@@ -182,6 +182,34 @@ def publish(source, dest):
     raise FileExistsError("Choose another folder")
 
 
+def worker(key, text, files, options, tmp):
+    job = json.dumps([key, text, list(map(str, files)), options or {}, str(tmp)])
+    with subprocess.Popen(
+        [sys.executable, "-I", ROOT / "launch.py", "worker"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    ) as proc:
+        try:
+            result, err = proc.communicate(job, timeout=110)
+        except BaseException as exc:
+            # The menu can close mid-job. Stop codecs and recorder children too.
+            import signal
+            from contextlib import suppress
+
+            with suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            if isinstance(exc, subprocess.TimeoutExpired):
+                raise ValueError("Operation timed out") from None  # noqa: TRY004, timeout is an operational error
+            raise
+        if proc.returncode:
+            raise ValueError(err[-500:] or "Operation failed")
+        return result
+
+
 def run(key, text="", files=(), options=None, output=None, limit=2048):
     if key not in ACTIONS:
         raise ValueError("Unknown tool")
@@ -194,25 +222,7 @@ def run(key, text="", files=(), options=None, output=None, limit=2048):
     if len(text.encode()) > MAX_TEXT or len(files) > 128:
         raise ValueError("Limit is 128 files and 1 MiB of text")
     with tempfile.TemporaryDirectory(prefix="toolbox-") as tmp:
-        job = json.dumps([key, text, files, options or {}, tmp])
-        with subprocess.Popen(
-            [sys.executable, "-I", ROOT / "launch.py", "worker"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            start_new_session=True,
-        ) as proc:
-            try:
-                result, err = proc.communicate(job, timeout=110)
-            except subprocess.TimeoutExpired:
-                import signal
-
-                os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait()
-                raise ValueError("Operation timed out") from None
-            if proc.returncode:
-                raise ValueError(err[-500:] or "Operation failed")
+        result = worker(key, text, files, options, tmp)
         items = sorted(Path(tmp).iterdir())
         if items and not output:
             raise ValueError("Pass output as an existing directory to save files")
@@ -228,13 +238,32 @@ def run(key, text="", files=(), options=None, output=None, limit=2048):
         }
 
 
+def summon(key, files):
+    """Pass only the action and selection to an on-demand Omarchy overlay."""
+    data = json.dumps({"key": key, "files": files}, ensure_ascii=False)
+    if len(data.encode()) > 96000:
+        raise ValueError("Select fewer files")
+    response = command(
+        "omarchy-shell", "shell", "summon", "io.github.parkerrdev.toolbox", data
+    )
+    if response.strip() != b"ok":
+        raise RuntimeError("Enable the Toolbox shell plugin first")
+
+
 def main():
     os.environ.setdefault(
         "TIKTOKEN_CACHE_DIR", str(Path.home() / ".cache" / "omarchy-toolbox" / "tokens")
     )
     os.umask(0o077)
+    args = sys.argv[1:]
+    if args and args[0] not in ("worker", "mcp", "run", "search", "flow"):
+        try:
+            summon(args[0], args[1:])
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as e:
+            sys.exit(str(e))
+        return
     load()
-    match sys.argv[1:]:
+    match args:
         case ["worker"]:
             import resource
 
@@ -257,7 +286,7 @@ def main():
             print(dump(run(**json.load(sys.stdin))))
         case ["search", *terms]:
             print("\n".join(search(" ".join(terms))[:12]))
-        case [key, *paths]:
-            from .ui import open_window
+        case ["flow"]:
+            from .menu import serve
 
-            open_window(key, paths)
+            serve()

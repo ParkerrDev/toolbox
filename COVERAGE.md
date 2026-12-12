@@ -18,7 +18,7 @@ Static analysis of the public JavaScript and the two sitemaps established the na
 - Each of 658 noninteractive IDs runs on an example. Generated images, PDFs and audio/video files are reopened. Separate assertions cover selected dimensions, text, crypto round trips, page order, redaction, media duration, filenames and overwrite handling.
 - The other 37 IDs use local test data and generated keys where possible. Four external request handlers and four capture actions use mocks. Countdown tests check initialization. Browser checks generate local pages. Those checks do not establish real device behavior, timing accuracy, online service availability or browser rendering.
 - An MCP client starts a server, inspects discovery, runs text and image actions, checks truncation and verifies rejection of a capture request.
-- A separate graphical check exercises keyboard submission, alias ordering, drafts, resizing and undo. Stock Omarchy and Vetro use the same menu extension. Folio passes its selection as arguments, with the chosen action in FOLIO_TARGET.
+- Menu tests route every ID, exercise drafts, previews, masking, error recovery and undo, and check safe saving. The separate graphical check runs keyboard search, JSON formatting, clipboard copy and image resizing through a disposable IPC host. Stock Omarchy and Vetro use the same menu extension. Folio passes its selection as arguments, with the chosen action in FOLIO_TARGET.
 
 ## Differences to keep in mind
 

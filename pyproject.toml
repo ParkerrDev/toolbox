@@ -1,9 +1,9 @@
 [project]
 name = "omarchy-toolbox"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.12,<3.15"
 dependencies = [
- "pyside6-essentials", "pillow", "pillow-heif", "pymupdf>=1.26,<2", "numpy", "cryptography",
+ "pillow", "pillow-heif", "pymupdf>=1.26,<2", "numpy", "cryptography",
  "pyyaml", "markdown-it-py", "markdownify", "sqlparse", "jsonpath-ng",
  "jsonschema", "pyjwt", "qrcode", "python-barcode", "zxing-cpp", "beautifulsoup4",
  "croniter", "xmltodict", "defusedxml", "icalendar", "pyotp", "num2words",

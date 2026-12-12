@@ -1,1 +1,24 @@
-{"tooltip":"Open Toolbox"}
+{
+  "search": "Search",
+  "loading": "Working…",
+  "failed": "Toolbox could not start",
+  "empty": "No matches",
+  "back": "Back",
+  "cancel": "Cancel",
+  "done": "Done",
+  "pause": "Pause",
+  "resume": "Resume",
+  "reset": "Reset",
+  "timeUp": "Time is up",
+  "copy": "Copy",
+  "apply": "Apply",
+  "submit": "Continue",
+  "hide": "Close",
+  "stop": "Stop",
+  "next": "Next",
+  "previous": "Previous",
+  "newline": "Shift+Enter  New line",
+  "select": "Tab  Select",
+  "resize": "Resize",
+  "crop": "Drag to select"
+}
