@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Toolbox</title>
+  <defs>
+    <linearGradient id="grip" x2="0" y2="1">
+      <stop stop-color="#fff3ce"/><stop offset="1" stop-color="#ffb859"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2=".22" y2="1">
+      <stop stop-color="#ffdc72"/><stop offset="1" stop-color="#ff942c"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ff942c"/><stop offset="1" stop-color="#ff5a1c"/>
+    </linearGradient>
+  </defs>
+  <path fill="none" stroke="url(#grip)" stroke-width="19" d="M84 78V56Q84 36 104 36H152Q172 36 172 56V78"/>
+  <rect fill="#141722" x="14" y="76" width="228" height="134" rx="25"/>
+  <path fill="url(#lid)" d="M10 132V97Q10 67 41 67H215Q246 67 246 97V132H135L99 99Q91 92 84 99L76 108L102 132Z"/>
+  <path fill="url(#base)" d="M10 146H102L76 170L84 179Q91 186 99 179L135 146H246V197Q246 227 215 227H41Q10 227 10 197Z"/>
+  <rect x="136" y="165" width="52" height="16" rx="6" fill="#141722"/>
+  <path d="M12 98Q12 69 42 69H213Q237 69 242 85Q233 74 213 74H41Q18 74 12 98" fill="#fff2bd" opacity=".7"/>
+</svg>

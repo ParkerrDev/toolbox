@@ -1,5 +1,9 @@
 # Toolbox
 
+[![Toolbox for Omarchy. Resize a sunset image directly in the menu.](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/toolbox/master/assets/toolbox.mp4)
+
+[Watch the 26-second demo](https://raw.githubusercontent.com/ParkerrDev/toolbox/master/assets/toolbox.mp4) · [Install](#install-on-omarchy) · [Use with agents](#agents) · [Browse the catalog](catalog.json)
+
 Press **Super+Space**, type a tool name and press **Enter**. Toolbox keeps the input, choices and result in one Omarchy menu. It opens on demand and closes when you copy or save.
 
 - **Format JSON**. Paste text, press Enter to see the result, then Enter again to copy.
@@ -8,7 +12,23 @@ Press **Super+Space**, type a tool name and press **Enter**. Toolbox keeps the i
 
 ## Install on Omarchy
 
-Install Rust with Cargo, uv, FFmpeg, file, fontconfig, librsvg, Tesseract with English data and GnuPG. Screen capture uses wf-recorder. The menu uses Omarchy's Quickshell, wl-clipboard and notify-send. The installer uses uv to resolve the locked Python 3.13 environment and downloads two tokenizer vocabularies.
+### From the plugin marketplace
+
+The marketplace installs the overlay. **Run the setup command once** in the plugin checkout to build the launcher and register the menu and Files actions. Review the source first. Like other shell plugins, Toolbox runs with your account's permissions.
+
+You need Git, Rust with Cargo, a C toolchain, uv, Quickshell, wl-clipboard and notify-send. File and media tools use FFmpeg, file, fontconfig, librsvg, Tesseract with English data and GnuPG. Screen recording uses wf-recorder. Setup installs the locked Python 3.13 environment and downloads two tokenizer vocabularies.
+
+If you have not yet added Toolbox, run the first command or use the marketplace install button.
+
+```sh
+omarchy plugin add https://github.com/ParkerrDev/toolbox
+cd ~/.config/omarchy/plugins/io.github.parkerrdev.toolbox
+./install.sh
+```
+
+### From a separate checkout
+
+If you already use the standalone checkout, update it in place. Use one installation method at a time.
 
 ```sh
 git clone https://github.com/ParkerrDev/toolbox.git
@@ -34,7 +54,17 @@ Type to filter, use **↑** and **↓** to choose, then press **Enter** or click
 
 **Save to folder** lets you pick a destination. **Use in another tool** carries the result forward and **Undo last step** returns to the prior result. In **Photo Editor**, drag on the picture to crop. The first selected picture is the base and additional pictures are overlays. Browser tests and HTML playgrounds offer an explicit **Save and open in browser** action.
 
-Rerun the installer to update. It refuses to replace edited integration files or a modified managed menu section. `./install.sh --remove` removes its desktop entries, launcher and installed skill, retaining the runtime and package caches. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
+## Update or remove
+
+After an Omarchy plugin update or a `git pull --ff-only` in a standalone checkout, rerun `./install.sh` there to refresh the runtime. The installer refuses to replace edited integration files or a modified managed menu section.
+
+From the checkout, run `./install.sh --remove` **before** removing the plugin. This disables the overlay and removes Toolbox's managed menu, Files actions, launcher link and installed skill. The runtime in `~/.local/share/omarchy-toolbox` (or `$XDG_DATA_HOME/omarchy-toolbox`) and package caches remain. A marketplace checkout belongs to Omarchy. Remove it last with `omarchy plugin remove io.github.parkerrdev.toolbox`. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
+
+## Data and permissions
+
+Local conversions run in a worker process. Copy and paste use the Wayland clipboard. Save creates files in the selected directory. Temporary results are cleared when the menu closes. An explicit browser preview saves local HTML and opens it in the default browser. Only run scripts you trust.
+
+IP and HTTP tools ask before making requests. Public IP lookup uses ipify and address lookup uses ipinfo.io. Camera, microphone and screen capture start only when you choose the capture action. See [limits and supported operations](COVERAGE.md).
 
 ## Agents
 
@@ -64,3 +94,10 @@ Give file inputs as absolute paths. Set `output` to an existing absolute directo
 Run `./check.sh` with Rustfmt, Clippy and ShellCheck installed. It checks the Rust launcher, Python code, catalog, example executions, generated artifacts, protocol and reversible installation. On Omarchy it also checks the overlay manifest and menu models using Node. With agent-ws and jq installed, run [tests/overlay.sh](tests/overlay.sh) for a graphical test on a disposable desk. Add `--installed` to test the installed launcher and overlay.
 
 [Coverage and limits](COVERAGE.md) explains what was compared, what was tested and which features are narrower than the reference sites.
+
+
+## License and artwork
+
+[MIT](LICENSE) · [Vector mark](plugin/toolbox.svg) · [PNG mark](assets/toolbox.png) · [Marketplace preview](preview.webp)
+
+The demo uses a temporary Omarchy theme, sample files, original artwork and music. The recordings are cropped and edited for timing. Toolbox follows your desktop theme.

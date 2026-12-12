@@ -168,13 +168,21 @@ def change(home, runtime, remove=False, agents=False, live=False):
     after = updated(before.decode(), remove).encode()
     root = config / "plugins" / ID
     paths = {
-        root / "manifest.json": kit.ROOT / "manifest.json",
         data / "folio/plugins/omarchy-toolbox/manifest.json": kit.ROOT
-        / "folio/manifest.json",
+        / "folio/actions.json",
     }
-    for file in (kit.ROOT / "plugin").rglob("*"):
-        if file.is_file():
-            paths[root / file.relative_to(kit.ROOT)] = file
+    # Omarchy owns a marketplace clone. Install only the companion files
+    # when running in that checkout and leave its tracked files untouched.
+    checkout = root.resolve() == kit.ROOT.resolve()
+    if not checkout:
+        paths[root / "manifest.json"] = kit.ROOT / "manifest.json"
+        for file in (kit.ROOT / "plugin").rglob("*"):
+            if file.is_file():
+                paths[root / file.relative_to(kit.ROOT)] = file
+    elif any(Path(name).is_relative_to(root) for name in previous):
+        raise ValueError(
+            "Remove the earlier standalone installation before using the marketplace checkout"
+        )
     if agents:
         for file in (kit.ROOT / "skills").rglob("*"):
             if file.is_file():

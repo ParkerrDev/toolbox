@@ -263,7 +263,16 @@ Item {
           Control {
             id: arrow
             width: height
-            text: root.page.back ? (Commons.I18n.rightToLeft ? "" : "") : "󰦬"
+            text: root.page.back ? (Commons.I18n.rightToLeft ? "" : "") : ""
+            Image {
+              anchors.centerIn: parent
+              visible: !root.page.back
+              width: Math.round(root.rowHeight * 0.66)
+              height: width
+              sourceSize: Qt.size(width * 2, height * 2)
+              source: Qt.resolvedUrl("toolbox.svg")
+              fillMode: Image.PreserveAspectFit
+            }
             font.pixelSize: Style.font.title
             onClicked: root.page.back ? root.back() : root.send("tools")
           }

@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,7 +34,7 @@ class Desktop(unittest.TestCase):
         for x in integrate.menu().values():
             if x.get("action"):
                 self.assertIn(x["action"].split()[1], set(kit.ACTIONS) | {"choose"})
-        actions = json.loads((kit.ROOT / "folio/manifest.json").read_text())["actions"]
+        actions = json.loads((kit.ROOT / "folio/actions.json").read_text())["actions"]
         for item in actions:
             for target in item.get("targets", []):
                 self.assertIn(target["id"], kit.ACTIONS)
@@ -61,3 +62,38 @@ class Desktop(unittest.TestCase):
             integrate.change(home, dest, remove=True)
             self.assertFalse(folio.exists())
             self.assertEqual(m.read_text(), original)
+
+    def test_single_marketplace_manifest(self):
+        manifests = list(kit.ROOT.glob("*/manifest.json"))
+        self.assertEqual(manifests, [])
+        entry = json.loads((kit.ROOT / "manifest.json").read_text())
+        self.assertEqual(entry["id"], integrate.ID)
+        self.assertTrue((kit.ROOT / entry["entryPoints"]["overlay"]).is_file())
+        self.assertTrue((kit.ROOT / "plugin/toolbox.svg").is_file())
+        self.assertTrue((kit.ROOT / "preview.webp").is_file())
+
+    def test_marketplace_checkout_stays_owned_by_omarchy(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.dict(os.environ, {"XDG_DATA_HOME": temp}),
+        ):
+            home = Path(temp)
+            dest = home / "runtime"
+            root = home / ".config/omarchy/plugins" / integrate.ID
+            root.mkdir(parents=True)
+            shutil.copy(kit.ROOT / "manifest.json", root)
+            for path in ("plugin", "folio"):
+                shutil.copytree(kit.ROOT / path, root / path)
+            with patch.object(kit, "ROOT", root):
+                integrate.change(home, dest)
+                qml = root / "plugin/Toolbox.qml"
+                qml.write_text("custom")
+                integrate.change(home, dest)
+                self.assertTrue((home / ".local/bin/omarchy-toolbox").is_symlink())
+                integrate.change(home, dest, remove=True)
+                self.assertEqual(qml.read_text(), "custom")
+                self.assertTrue((root / "manifest.json").is_file())
+                self.assertFalse((home / ".local/bin/omarchy-toolbox").is_symlink())
+                self.assertFalse(
+                    (home / "folio/plugins/omarchy-toolbox/manifest.json").exists()
+                )

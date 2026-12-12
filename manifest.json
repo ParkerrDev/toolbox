@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.parkerrdev.toolbox",
   "name": "Toolbox",
-  "author": "ParkerrDev",
-  "version": "0.2.0",
-  "description": "Run local tools from Super+Space or a Files selection in a keyboard-driven menu.",
+  "author": "Andrew Parker Hunt",
+  "license": "MIT",
+  "version": "0.2.1",
+  "description": "Resize images, merge PDFs, format JSON and make QR codes from Super+Space or Files. Run ./install.sh in the plugin folder once to add the tools.",
   "kinds": ["overlay"],
   "entryPoints": {"overlay": "plugin/Toolbox.qml"}
 }
