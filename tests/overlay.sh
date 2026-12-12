@@ -30,11 +30,20 @@ on_desk() {
   agent-ws run --desk "$desk" env "PATH=$tmp/bin:$PATH" OMARCHY_PATH="$tmp" \
     TOOLBOX_RUNTIME="$runtime" TOOLBOX_QML="file://$qml" "$@"
 }
-on_desk bash -c 'exec qs -p "$OMARCHY_PATH/shell" --no-color > "$OMARCHY_PATH/log" 2>&1'
+# Redirection runs inside the desk, after agent-ws has set its display.
+cat > "$tmp/client" <<'CLIENT'
+set -eu
+case "$1" in
+  host) exec qs -p "$OMARCHY_PATH/shell" --no-color > "$OMARCHY_PATH/log" 2>&1 ;;
+  step) qs ipc -n -p "$OMARCHY_PATH/shell" call -- shell step > "$OMARCHY_PATH/step" 2>/dev/null ;;
+  paste) wl-paste -n > "$OMARCHY_PATH/paste" ;;
+esac
+CLIENT
+on_desk bash "$tmp/client" host
 wait_for() {
   local target=$1
   for _ in {1..24}; do
-    on_desk bash -c 'qs ipc -n -p "$OMARCHY_PATH/shell" call -- shell step > "$OMARCHY_PATH/step" 2>/dev/null'
+    on_desk bash "$tmp/client" step
     sleep 0.13
     if grep -qF -- "$target" "$tmp/step" 2>/dev/null; then return; fi
   done
@@ -67,7 +76,7 @@ agent-ws key "$desk" Return
 wait_for 'JSON Formatter|||Copy result'
 agent-ws key "$desk" Return
 wait_for closed
-on_desk bash -c 'wl-paste -n > "$OMARCHY_PATH/paste"'
+on_desk bash "$tmp/client" paste
 for _ in {1..20}; do
   if [[ -s $tmp/paste ]]; then break; fi
   sleep 0.1
