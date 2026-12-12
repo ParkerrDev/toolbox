@@ -1,0 +1,196 @@
+"""Install only owned files. Refuse to replace user modifications."""
+
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+import tempfile
+from pathlib import Path
+
+import json5
+
+import kit
+
+ID = "io.github.parkerrdev.toolbox"
+BEGIN = "  // omarchy-toolbox begin "
+END = "  // omarchy-toolbox end\n"
+GROUPS = {
+    "images": "Images",
+    "pdf": "PDF",
+    "developer": "Developer",
+    "files": "Files",
+    "calendar": "Calendar",
+    "business": "Business",
+    "media": "Audio and Video",
+    "utilities": "Calculators and Utilities",
+    "security": "Privacy",
+    "data": "Data",
+    "social": "Social",
+    "text": "Text",
+    "design": "Design",
+    "web": "Web",
+    "units": "Unit Presets",
+    "generators": "Generators",
+    "finance": "Finance",
+}
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def menu():
+    entries = {
+        "toolbox": {"label": "Toolbox", "icon": "󰦬"},
+        "toolbox.choose": {"label": "Find a Tool…", "action": "omarchy-toolbox choose"},
+    }
+    labels = {}
+    for k, x in kit.CAT.items():
+        if not re.fullmatch(r"[a-z0-9-]+", k):
+            raise ValueError("Unsafe tool ID")
+        label = x["name"].lower()
+        if label in labels:
+            entries[labels[label]]["searchTerms"].append(k)
+            continue
+        group = x["group"]
+        parent = "toolbox." + group
+        entries.setdefault(parent, {"label": GROUPS[group]})
+        key = parent + "." + k
+        labels[label] = key
+        entries[key] = {
+            "label": x["name"],
+            "action": "omarchy-toolbox " + k,
+            "searchTerms": [k, group, "toolbox"],
+        }
+    for row in entries.values():
+        if "searchTerms" in row:
+            row["description"] = " ".join(
+                word.replace("-", " ") for word in row["searchTerms"]
+            )
+    return entries
+
+
+def updated(raw, remove=False):
+    """Insert just inside the object. Preserve the original text byte for byte."""
+    if BEGIN in raw:
+        start = raw.index(BEGIN)
+        stamp, tail = raw[start + len(BEGIN) :].split("\n", 1)
+        body, end = tail.split(END, 1)
+        if digest(body.encode()) != stamp:
+            raise ValueError(
+                "The managed Toolbox rows were edited. Preserve or move your changes first."
+            )
+        raw = raw[: start - 1] + end
+    if remove:
+        return raw
+    obj = json5.loads(raw)
+    if not isinstance(obj, dict):
+        raise TypeError("Expected a JSONC menu object")
+    wrapped = isinstance(obj.get("items"), dict)
+    if any(
+        k == "toolbox" or k.startswith("toolbox.")
+        for k in (obj["items"] if wrapped else obj)
+    ):
+        raise ValueError("A different Toolbox menu already exists")
+    clean = re.sub(r"(?m)^\s*//[^\n]*", lambda m: " " * len(m[0]), raw)
+    match = re.search(r'"items"\s*:\s*\{' if wrapped else r"\{", clean)
+    if not match:
+        raise ValueError("Cannot locate menu root")
+    pos = match.end()
+    rows = menu()
+    body = "".join(
+        "  "
+        + json.dumps(k)
+        + ": "
+        + json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+        + ",\n"
+        for k, x in rows.items()
+    )
+    result = (
+        raw[:pos] + "\n" + BEGIN + digest(body.encode()) + "\n" + body + END + raw[pos:]
+    )
+    parsed = json.loads(
+        re.sub(r",(\s*[}\]])", r"\1", re.sub(r"(?m)^\s*//[^\n]*", "", result))
+    )
+    data = parsed["items"] if wrapped else parsed
+    if not all(data.get(k) == v for k, v in rows.items()):
+        raise ValueError("Could not verify merged menu")
+    return result
+
+
+def write(path, data, mode=0o644):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        f.write(data)
+    tmp.chmod(mode)
+    tmp.replace(path)
+
+
+def change(home, runtime, remove=False, agents=False):
+    config = home / ".config/omarchy"
+    data = Path(os.getenv("XDG_DATA_HOME") or home / ".local/share")
+    state = runtime / "integration.json"
+    previous = json.loads(state.read_text()) if state.exists() else {}
+    m = config / "extensions/omarchy-menu.jsonc"
+    if m.is_symlink():
+        m = m.resolve(strict=True)
+    before = m.read_bytes() if m.exists() else b"{}\n"
+    after = updated(before.decode(), remove).encode()
+    root = config / "plugins" / ID
+    paths = {
+        root / "manifest.json": kit.ROOT / "manifest.json",
+        data / "folio/plugins/omarchy-toolbox/manifest.json": kit.ROOT
+        / "folio/manifest.json",
+    }
+    for file in (kit.ROOT / "plugin").rglob("*"):
+        if file.is_file():
+            paths[root / file.relative_to(kit.ROOT)] = file
+    if agents:
+        for file in (kit.ROOT / "skills").rglob("*"):
+            if file.is_file():
+                paths[home / ".codex" / file.relative_to(kit.ROOT)] = file
+    binary = home / ".local/bin/omarchy-toolbox"
+    if binary.is_symlink():
+        if binary.readlink() != runtime / "omarchy-toolbox":
+            raise FileExistsError(binary)
+    elif binary.exists():
+        raise FileExistsError(binary)
+    for target in set(paths) | {Path(x) for x in previous}:
+        if target.is_symlink() or (
+            target.exists() and digest(target.read_bytes()) != previous.get(str(target))
+        ):
+            raise FileExistsError(f"Preserving modified or unrelated file {target}")
+    if remove:
+        for target in previous:
+            path = Path(target)
+            path.unlink(missing_ok=True)
+            for directory in list(path.parents)[:3]:
+                if directory.name in ("plugins", "skills"):
+                    break
+                try:
+                    directory.rmdir()
+                except OSError:
+                    break
+        binary.unlink(missing_ok=True)
+        state.unlink(missing_ok=True)
+    else:
+        binary.parent.mkdir(parents=True, exist_ok=True)
+        if not binary.is_symlink():
+            binary.symlink_to(runtime / "omarchy-toolbox")
+        for target, src in paths.items():
+            write(target, src.read_bytes())
+            previous[str(target)] = digest(src.read_bytes())
+        write(state, json.dumps(previous).encode(), 0o600)
+    if before != after:
+        if m.exists() and m.read_bytes() != before:
+            raise ValueError("Menu changed during setup")
+        write(m, after, stat.S_IMODE(m.stat().st_mode) if m.exists() else 0o644)
+
+
+if __name__ == "__main__":
+    change(
+        Path.home(), Path(sys.argv[1]), "--remove" in sys.argv, "--agents" in sys.argv
+    )

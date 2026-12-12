@@ -1,0 +1,16 @@
+[project]
+name = "omarchy-toolbox"
+version = "0.1.0"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+ "pyside6-essentials", "pillow", "pillow-heif", "pymupdf>=1.26,<2", "numpy", "cryptography",
+ "pyyaml", "markdown-it-py", "markdownify", "sqlparse", "jsonpath-ng",
+ "jsonschema", "pyjwt", "qrcode", "python-barcode", "zxing-cpp", "beautifulsoup4",
+ "croniter", "xmltodict", "defusedxml", "icalendar", "pyotp", "num2words",
+ "jsbeautifier", "cssbeautifier", "minify-html", "pint", "python-dateutil",
+ "scour", "json5", "httpx", "regex", "genson", "zxcvbn", "tiktoken", "mcp>=1.16,<2", "matplotlib", "roman", "semantic-version",
+ "python-docx", "python-pptx", "openpyxl", "csscompressor", "ruff"
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "BLE001", "PLW1510", "C408", "TRY004"]

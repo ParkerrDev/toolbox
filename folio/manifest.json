@@ -1,0 +1,35 @@
+{
+  "folio": 1,
+  "requires": ["omarchy-toolbox"],
+  "actions": [
+    {"id":"toolbox","label":"Open in Toolbox…","command":["omarchy-toolbox","choose"],"detach":true},
+    {"id":"image","label":"Image Tools","types":["image/*"],"command":["omarchy-toolbox","folio"],"detach":true,"targets":[
+      {"id":"photo-editor","name":"Edit Photo"},
+      {"id":"image-resize","name":"Resize"},
+      {"id":"image-compress","name":"Compress"},
+      {"id":"image-convert","name":"Convert"},
+      {"id":"image-redact","name":"Redact"},
+      {"id":"images-to-pdf","name":"Create PDF"},
+      {"id":"remove-metadata","name":"Remove Metadata"},
+      {"id":"image-to-text","name":"Extract Text"}
+    ]},
+    {"id":"pdf","label":"PDF Tools","types":["application/pdf"],"command":["omarchy-toolbox","folio"],"detach":true,"targets":[
+      {"id":"pdf-merge","name":"Merge"},
+      {"id":"pdf-split","name":"Split"},
+      {"id":"pdf-compress","name":"Compress"},
+      {"id":"pdf-rotate","name":"Rotate"},
+      {"id":"pdf-reorder","name":"Reorder"},
+      {"id":"pdf-sign","name":"Add Signature"},
+      {"id":"pdf-to-text","name":"Extract Text"}
+    ]},
+    {"id":"video","label":"Video Tools","types":["video/*"],"command":["omarchy-toolbox","folio"],"detach":true,"targets":[
+      {"id":"video-trim","name":"Trim"},{"id":"video-to-gif","name":"Make GIF"},{"id":"extract-audio","name":"Extract Audio"},{"id":"video-compress","name":"Compress"}
+    ]},
+    {"id":"audio","label":"Audio Tools","types":["audio/*"],"command":["omarchy-toolbox","folio"],"detach":true,"targets":[
+      {"id":"audio-trimmer","name":"Trim"},{"id":"normalize-audio","name":"Normalize"},{"id":"audio-converter","name":"Convert"}
+    ]},
+    {"id":"text","label":"Text Tools","types":["text/plain","application/json","text/csv"],"command":["omarchy-toolbox","folio"],"detach":true,"targets":[
+      {"id":"word-counter","name":"Count Words"},{"id":"text-diff","name":"Compare"},{"id":"text-cleaner","name":"Clean Text"},{"id":"json-formatter","name":"Format JSON"},{"id":"csv-to-json","name":"CSV to JSON"}
+    ]}
+  ]
+}
