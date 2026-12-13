@@ -56,7 +56,7 @@ Type to filter, use **↑** and **↓** to choose, then press **Enter** or click
 
 ## Update or remove
 
-After an Omarchy plugin update or a `git pull --ff-only` in a standalone checkout, rerun `./install.sh` there to refresh the runtime. The installer refuses to replace edited integration files or a modified managed menu section.
+After an Omarchy plugin update or a `git pull --ff-only` in a standalone checkout, rerun `./install.sh` there to refresh the runtime. The installer refuses to replace edited integration files or a modified managed menu section. It builds and checks the new runtime beside the running one, swaps it in only after that passes, and keeps the previous runtime and a record of every desktop file it changes until setup finishes. If setup fails or is interrupted, that run or the next one puts everything back. Only one setup or removal runs at a time.
 
 From the checkout, run `./install.sh --remove` **before** removing the plugin. This disables the overlay and removes Toolbox's managed menu, Files actions, launcher link and installed skill. The runtime in `~/.local/share/omarchy-toolbox` (or `$XDG_DATA_HOME/omarchy-toolbox`) and package caches remain. A marketplace checkout belongs to Omarchy. Remove it last with `omarchy plugin remove io.github.parkerrdev.toolbox`. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
 

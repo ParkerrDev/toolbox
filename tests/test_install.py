@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import integrate
+import journal
 import kit
 
 
@@ -115,6 +116,41 @@ class Desktop(unittest.TestCase):
                 if path != folio:
                     self.assertEqual(path.read_bytes(), data, path)
             self.assertTrue((home / ".local/bin/omarchy-toolbox").is_symlink())
+
+    def test_interrupted_setup_is_undone_from_its_record(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.dict(os.environ, {"XDG_DATA_HOME": temp}),
+        ):
+            home = Path(temp)
+            dest = home / "runtime"
+            m = home / ".config/omarchy/extensions/omarchy-menu.jsonc"
+            m.parent.mkdir(parents=True)
+            m.write_text('{"personal":{"label":"Mine"}}\n')
+            record = home / "txn/journal.json"
+
+            def killed(*_):
+                raise KeyboardInterrupt
+
+            # The process dies after every file is written, with no chance to
+            # undo in memory. Only the record on disk is left.
+            with (
+                patch.object(integrate.Journal, "undo", lambda _: None),
+                patch.object(integrate, "refresh_menu", killed),
+                patch.object(integrate, "shell_plugins", return_value={}),
+                patch.object(integrate, "restore_shell"),
+                self.assertRaises(KeyboardInterrupt),
+            ):
+                integrate.change(home, dest, live=True, record=record)
+            folio = home / "folio/plugins/omarchy-toolbox/manifest.json"
+            self.assertTrue(folio.exists())
+            self.assertIn("toolbox", m.read_text())
+            journal.restore(record)
+            self.assertFalse(folio.exists())
+            self.assertFalse((home / ".local/bin/omarchy-toolbox").is_symlink())
+            self.assertEqual(m.read_text(), '{"personal":{"label":"Mine"}}\n')
+            journal.restore(record)
+            self.assertEqual(m.read_text(), '{"personal":{"label":"Mine"}}\n')
 
     def test_single_marketplace_manifest(self):
         manifests = list(kit.ROOT.glob("*/manifest.json"))

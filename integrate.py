@@ -7,12 +7,12 @@ import re
 import stat
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import json5
 
 import kit
+from journal import Journal
 
 ID = "io.github.parkerrdev.toolbox"
 BEGIN = "  // omarchy-toolbox begin "
@@ -121,59 +121,6 @@ def updated(raw, remove=False):
     return result
 
 
-def write(path, data, mode=0o644):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
-        tmp = Path(f.name)
-        f.write(data)
-    tmp.chmod(mode)
-    tmp.replace(path)
-
-
-class Journal:
-    """Remember each path before it changes so a failed setup restores all of them."""
-
-    def __init__(self):
-        self.saved = {}
-
-    def keep(self, path):
-        if path in self.saved:
-            return
-        if path.is_symlink():
-            self.saved[path] = ("link", os.readlink(path))
-        elif path.exists():
-            self.saved[path] = (
-                "file",
-                path.read_bytes(),
-                stat.S_IMODE(path.stat().st_mode),
-            )
-        else:
-            self.saved[path] = ("none",)
-
-    def write(self, path, data, mode=0o644):
-        self.keep(path)
-        write(path, data, mode)
-
-    def unlink(self, path):
-        self.keep(path)
-        path.unlink(missing_ok=True)
-
-    def symlink(self, path, target):
-        self.keep(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.symlink_to(target)
-
-    def undo(self):
-        for path, old in reversed(list(self.saved.items())):
-            if path.is_symlink() or path.exists():
-                path.unlink()
-            if old[0] == "link":
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.symlink_to(old[1])
-            elif old[0] == "file":
-                write(path, old[1], old[2])
-
-
 def shell_plugins():
     result = subprocess.run(
         ["omarchy-shell", "shell", "listPlugins"],
@@ -200,7 +147,7 @@ def refresh_menu(remove):
             raise RuntimeError("Could not enable the Toolbox menu")
 
 
-def change(home, runtime, remove=False, agents=False, live=False):
+def change(home, runtime, remove=False, agents=False, live=False, record=None):
     config = home / ".config/omarchy"
     data = Path(os.getenv("XDG_DATA_HOME") or home / ".local/share")
     state = runtime / "integration.json"
@@ -245,7 +192,8 @@ def change(home, runtime, remove=False, agents=False, live=False):
     if m.exists() and m.read_bytes() != before:
         raise ValueError("Menu changed during setup")
     was_enabled = bool(live and shell_plugins().get(ID, {}).get("enabled"))
-    journal = Journal()
+    journal = Journal(record)
+    journal.prepare([*paths, *map(Path, previous), binary, state, m])
     try:
         apply(journal, paths, previous, binary, runtime, state, remove, was_enabled)
         if before != after:
@@ -304,10 +252,17 @@ def restore_shell(was_enabled):
 
 
 if __name__ == "__main__":
+    args = sys.argv[1:]
+    record = None
+    if "--journal" in args:
+        at = args.index("--journal")
+        record = Path(args[at + 1])
+        del args[at : at + 2]
     change(
         Path.home(),
-        Path(sys.argv[1]),
-        "--remove" in sys.argv,
-        "--agents" in sys.argv,
-        "--live" in sys.argv,
+        Path(args[0]),
+        "--remove" in args,
+        "--agents" in args,
+        "--live" in args,
+        record,
     )
