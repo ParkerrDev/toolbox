@@ -23,48 +23,71 @@ python() {
   return 1
 }
 
+# Every step below stops at its first error, even where errexit is off (as
+# inside `recover || ...`), so a failed undo keeps its record for the next run.
 discard() {
   local gone
-  gone=$(mktemp -u "$1.gone.XXXXXX")
-  mv "$1" "$gone"
-  rm -rf "$gone"
+  gone=$(mktemp -u "$1.gone.XXXXXX") || return 1
+  mv -T "$1" "$gone" || return 1
+  rm -rf "$gone" || return 1
+}
+
+# Create the transaction whole: marked in a private directory, then renamed
+# into place, so an interruption never leaves an unmarked one behind.
+begin() {
+  local new
+  new=$(mktemp -d "$txn.new.XXXXXX") || return 1
+  touch "$new/.toolbox" "${@/#/$new/}" || return 1
+  mv -T "$new" "$txn" || return 1
 }
 
 # Undo a setup that did not commit, or clear up after one that did.
 recover() {
   local leftover
-  for leftover in "$runtime".new.* "$runtime".gone.* "$runtime".*.gone.*; do
+  for leftover in "$runtime".new.* "$txn".new.* "$runtime".gone.* "$runtime".*.gone.*; do
     if [[ -e $leftover ]]; then
-      rm -rf "$leftover"
+      rm -rf "$leftover" || return 1
     fi
   done
   # The fixed backup an earlier release of this installer used.
   if [[ -d $runtime.old && -f $runtime.old/.toolbox ]]; then
-    if [[ -e $runtime ]]; then discard "$runtime.old"; else mv "$runtime.old" "$runtime"; fi
+    if [[ -e $runtime ]]; then
+      discard "$runtime.old" || return 1
+    else
+      mv -T "$runtime.old" "$runtime" || return 1
+    fi
   fi
   [[ -d $txn ]] || return 0
   if [[ -f $txn/remove || ! -e $runtime || -e $runtime/.uncommitted ]]; then
     if [[ -f $txn/journal.json ]]; then
-      python journal.py "$txn/journal.json"
+      python journal.py "$txn/journal.json" || return 1
     fi
     if [[ ! -f $txn/remove ]]; then
-      if [[ -e $runtime ]]; then discard "$runtime"; fi
-      if [[ -d $txn/backup ]]; then mv "$txn/backup" "$runtime"; fi
+      if [[ -e $runtime ]]; then
+        discard "$runtime" || return 1
+      fi
+      if [[ -d $txn/backup ]]; then
+        mv -T "$txn/backup" "$runtime" || return 1
+      fi
     fi
     if (( ${#session[@]} )); then
       omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
     fi
     echo "Undid an unfinished Toolbox setup." >&2
   fi
-  discard "$txn"
+  discard "$txn" || return 1
 }
 
 finish() {
   local status=$?
   if [[ -n $stage && -e $stage ]]; then rm -rf "$stage"; fi
   if [[ -d $txn ]]; then
-    recover || status=1
-    echo "Setup failed. The previous Toolbox installation is unchanged." >&2
+    status=1
+    if recover; then
+      echo "Setup failed. The previous Toolbox installation is unchanged." >&2
+    else
+      echo "Setup failed and could not be undone yet. Its record is kept in $txn; run ./install.sh again to finish undoing it." >&2
+    fi
   fi
   exit "$status"
 }
@@ -82,13 +105,17 @@ if ! flock -n 9; then
   echo "Waiting for another Toolbox setup to finish…" >&2
   flock 9
 fi
-recover
+if ! recover; then
+  echo "Could not undo an unfinished Toolbox setup. Its record is kept in $txn; fix the error above and run ./install.sh again." >&2
+  exit 1
+fi
 trap finish EXIT
 
 if [[ ${1:-} == --remove ]]; then
-  mkdir "$txn"
-  touch "$txn/.toolbox" "$txn/remove"
+  begin remove
   "$runtime/.venv/bin/python" integrate.py "$runtime" --remove --journal "$txn/journal.json" "${session[@]}"
+  # Commit.
+  rm "$txn/remove"
   discard "$txn"
   echo "Removed desktop and skill entries. The runtime remains in $runtime."
   exit
@@ -123,12 +150,11 @@ grep -q OK <<<"$(printf '%s\n' '{"key":"uppercase","text":"ok"}' | "$stage/omarc
 
 # Swap in the checked runtime. Until the commit below, an interruption at any
 # point is undone by the next run, and a failure here is undone on exit.
-mkdir "$txn"
-touch "$txn/.toolbox"
+begin
 if [[ -e $runtime ]]; then
-  mv "$runtime" "$txn/backup"
+  mv -T "$runtime" "$txn/backup"
 fi
-mv "$stage" "$runtime"
+mv -T "$stage" "$runtime"
 stage=
 "$runtime/.venv/bin/python" integrate.py "$runtime" --journal "$txn/journal.json" "$@" "${session[@]}"
 # Commit.
