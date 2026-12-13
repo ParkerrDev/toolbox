@@ -130,6 +130,50 @@ def write(path, data, mode=0o644):
     tmp.replace(path)
 
 
+class Journal:
+    """Remember each path before it changes so a failed setup restores all of them."""
+
+    def __init__(self):
+        self.saved = {}
+
+    def keep(self, path):
+        if path in self.saved:
+            return
+        if path.is_symlink():
+            self.saved[path] = ("link", os.readlink(path))
+        elif path.exists():
+            self.saved[path] = (
+                "file",
+                path.read_bytes(),
+                stat.S_IMODE(path.stat().st_mode),
+            )
+        else:
+            self.saved[path] = ("none",)
+
+    def write(self, path, data, mode=0o644):
+        self.keep(path)
+        write(path, data, mode)
+
+    def unlink(self, path):
+        self.keep(path)
+        path.unlink(missing_ok=True)
+
+    def symlink(self, path, target):
+        self.keep(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(target)
+
+    def undo(self):
+        for path, old in reversed(list(self.saved.items())):
+            if path.is_symlink() or path.exists():
+                path.unlink()
+            if old[0] == "link":
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(old[1])
+            elif old[0] == "file":
+                write(path, old[1], old[2])
+
+
 def shell_plugins():
     result = subprocess.run(
         ["omarchy-shell", "shell", "listPlugins"],
@@ -198,12 +242,31 @@ def change(home, runtime, remove=False, agents=False, live=False):
             target.exists() and digest(target.read_bytes()) != previous.get(str(target))
         ):
             raise FileExistsError(f"Preserving modified or unrelated file {target}")
+    if m.exists() and m.read_bytes() != before:
+        raise ValueError("Menu changed during setup")
+    was_enabled = bool(live and shell_plugins().get(ID, {}).get("enabled"))
+    journal = Journal()
+    try:
+        apply(journal, paths, previous, binary, runtime, state, remove, was_enabled)
+        if before != after:
+            mode = stat.S_IMODE(m.stat().st_mode) if m.exists() else 0o644
+            journal.write(m, after, mode)
+        if live:
+            refresh_menu(remove)
+    except BaseException:
+        journal.undo()
+        if live:
+            restore_shell(was_enabled)
+        raise
+
+
+def apply(journal, paths, previous, binary, runtime, state, remove, was_enabled):
     if remove:
-        if live and previous and shell_plugins().get(ID, {}).get("enabled"):
+        if was_enabled and previous:
             subprocess.run(["omarchy", "plugin", "disable", ID], check=True)
         for target in previous:
             path = Path(target)
-            path.unlink(missing_ok=True)
+            journal.unlink(path)
             for directory in list(path.parents)[:3]:
                 if directory.name in ("plugins", "skills"):
                     break
@@ -211,22 +274,33 @@ def change(home, runtime, remove=False, agents=False, live=False):
                     directory.rmdir()
                 except OSError:
                     break
-        binary.unlink(missing_ok=True)
-        state.unlink(missing_ok=True)
-    else:
-        binary.parent.mkdir(parents=True, exist_ok=True)
-        if not binary.is_symlink():
-            binary.symlink_to(runtime / "omarchy-toolbox")
-        for target, src in paths.items():
-            write(target, src.read_bytes())
-            previous[str(target)] = digest(src.read_bytes())
-        write(state, json.dumps(previous).encode(), 0o600)
-    if before != after:
-        if m.exists() and m.read_bytes() != before:
-            raise ValueError("Menu changed during setup")
-        write(m, after, stat.S_IMODE(m.stat().st_mode) if m.exists() else 0o644)
-    if live:
-        refresh_menu(remove)
+        journal.unlink(binary)
+        journal.unlink(state)
+        return
+    if not binary.is_symlink():
+        journal.symlink(binary, runtime / "omarchy-toolbox")
+    for target, src in paths.items():
+        data = src.read_bytes()
+        journal.write(target, data)
+        previous[str(target)] = digest(data)
+    journal.write(state, json.dumps(previous).encode(), 0o600)
+
+
+def restore_shell(was_enabled):
+    """Best effort: put the running shell back the way setup found it."""
+    try:
+        subprocess.run(
+            ["omarchy-shell", "shell", "rescanPlugins"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        enabled = shell_plugins().get(ID, {}).get("enabled")
+        if was_enabled and not enabled:
+            subprocess.run(["omarchy", "plugin", "enable", ID], check=True)
+        elif enabled and not was_enabled:
+            subprocess.run(["omarchy", "plugin", "disable", ID], check=True)
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        print("Could not refresh Omarchy's plugins after rollback", file=sys.stderr)
 
 
 if __name__ == "__main__":

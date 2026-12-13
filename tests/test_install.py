@@ -63,6 +63,59 @@ class Desktop(unittest.TestCase):
             self.assertFalse(folio.exists())
             self.assertEqual(m.read_text(), original)
 
+    def test_failed_setup_restores_every_file(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.dict(os.environ, {"XDG_DATA_HOME": temp}),
+        ):
+            home = Path(temp)
+            dest = home / "runtime"
+            m = home / ".config/omarchy/extensions/omarchy-menu.jsonc"
+            m.parent.mkdir(parents=True)
+            m.write_text('{"personal":{"label":"Mine"}}\n')
+            integrate.change(home, dest)
+            tracked = [
+                m,
+                dest / "integration.json",
+                *map(Path, json.loads((dest / "integration.json").read_text())),
+            ]
+            snapshot = {path: path.read_bytes() for path in tracked}
+            folio = home / "folio/plugins/omarchy-toolbox/manifest.json"
+            folio.unlink()
+            state = json.loads((dest / "integration.json").read_text())
+            del state[str(folio)]
+            (dest / "integration.json").write_text(json.dumps(state))
+            snapshot[dest / "integration.json"] = (
+                dest / "integration.json"
+            ).read_bytes()
+            plugins = {integrate.ID: {"kinds": ["overlay"], "enabled": True}}
+            with (
+                patch.object(integrate, "shell_plugins", return_value=plugins),
+                patch.object(integrate, "refresh_menu", side_effect=RuntimeError),
+                patch.object(integrate, "restore_shell") as restore,
+            ):
+                with self.assertRaises(RuntimeError):
+                    integrate.change(home, dest, live=True)
+                restore.assert_called_once_with(True)
+            self.assertFalse(folio.exists())
+            for path, data in snapshot.items():
+                if path != folio:
+                    self.assertEqual(path.read_bytes(), data, path)
+            real = integrate.Journal.write
+
+            def fail_on_menu(journal, path, *args):
+                if path == m:
+                    raise OSError("disk full")
+                return real(journal, path, *args)
+
+            with patch.object(integrate.Journal, "write", fail_on_menu):
+                with self.assertRaises(OSError):
+                    integrate.change(home, dest, remove=True)
+            for path, data in snapshot.items():
+                if path != folio:
+                    self.assertEqual(path.read_bytes(), data, path)
+            self.assertTrue((home / ".local/bin/omarchy-toolbox").is_symlink())
+
     def test_single_marketplace_manifest(self):
         manifests = list(kit.ROOT.glob("*/manifest.json"))
         self.assertEqual(manifests, [])
