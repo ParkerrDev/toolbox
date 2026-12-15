@@ -1,10 +1,12 @@
 # Toolbox
 
-[![Toolbox for Omarchy. Resize a sunset image directly in the menu.](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/toolbox/master/assets/toolbox.mp4)
+Resize a photo from Files or format JSON from the Omarchy menu. Toolbox keeps the input and result together until you save or copy.
+
+[![Toolbox resizes a sunset photo from 1920 × 1200 to 640 × 400](docs/demo.webp)](https://raw.githubusercontent.com/ParkerrDev/toolbox/master/assets/toolbox.mp4)
 
 [Watch the 26-second demo](https://raw.githubusercontent.com/ParkerrDev/toolbox/master/assets/toolbox.mp4) · [Install](#install-on-omarchy) · [Use with agents](#agents) · [Browse the catalog](catalog.json)
 
-Press **Super+Space**, type a tool name and press **Enter**. Toolbox keeps the input, choices and result in one Omarchy menu. It opens on demand and closes when you copy or save.
+Press **Super+Space**, type a tool name and press **Enter**.
 
 - **Format JSON**. Paste text, press Enter to see the result, then Enter again to copy.
 - **Resize an image**. In Files, right-click a picture and choose **Image Tools → Resize**. Enter the width in pixels, check the preview and press Enter to save beside the original.
@@ -56,7 +58,7 @@ Type to filter, use **↑** and **↓** to choose, then press **Enter** or click
 
 ## Update or remove
 
-After an Omarchy plugin update or a `git pull --ff-only` in a standalone checkout, rerun `./install.sh` there to refresh the runtime. The installer refuses to replace edited integration files or a modified managed menu section. It builds and checks the new runtime beside the running one, swaps it in only after that passes, and keeps the previous runtime and a record of every desktop file it changes until setup finishes. If setup fails or is interrupted, that run or the next one puts everything back. Only one setup or removal runs at a time.
+After an Omarchy plugin update or a `git pull --ff-only` in a standalone checkout, rerun `./install.sh` there to refresh the runtime. The installer leaves edited integration files and menu entries alone. It builds and checks the new runtime beside the running one, swaps it in only after that passes, and keeps the previous runtime and a record of every desktop file it changes until setup finishes. If setup fails or is interrupted, that run or the next one puts everything back. Only one setup or removal runs at a time.
 
 From the checkout, run `./install.sh --remove` **before** removing the plugin. This disables the overlay and removes Toolbox's managed menu, Files actions, launcher link and installed skill. The runtime in `~/.local/share/omarchy-toolbox` (or `$XDG_DATA_HOME/omarchy-toolbox`) and package caches remain. A marketplace checkout belongs to Omarchy. Remove it last with `omarchy plugin remove io.github.parkerrdev.toolbox`. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
 
@@ -94,7 +96,6 @@ Give file inputs as absolute paths. Set `output` to an existing absolute directo
 Run `./check.sh` with Rustfmt, Clippy and ShellCheck installed. It checks the Rust launcher, Python code, catalog, example executions, generated artifacts, protocol and reversible installation. On Omarchy it also checks the overlay manifest and menu models using Node. With agent-ws and jq installed, run [tests/overlay.sh](tests/overlay.sh) for a graphical test on a disposable desk. Add `--installed` to test the installed launcher and overlay.
 
 [Coverage and limits](COVERAGE.md) explains what was compared, what was tested and which features are narrower than the reference sites.
-
 
 ## License and artwork
 
