@@ -183,9 +183,18 @@ def publish(source, dest):
 
 
 def worker(key, text, files, options, tmp):
+    from . import portable
+
     job = json.dumps([key, text, list(map(str, files)), options or {}, str(tmp)])
     with subprocess.Popen(
-        [sys.executable, "-I", ROOT / "launch.py", "worker"],
+        [
+            portable.worker_python or sys.executable,
+            "-I",
+            "-B",
+            *(["-S"] if sys.flags.no_site and not portable.worker_python else []),
+            ROOT / "launch.py",
+            "worker",
+        ],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

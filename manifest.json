@@ -4,8 +4,21 @@
   "name": "Toolbox",
   "author": "Andrew Parker Hunt",
   "license": "MIT",
-  "version": "0.2.1",
-  "description": "Resize images, merge PDFs, format JSON and make QR codes from Super+Space or Files. Run ./install.sh in the plugin folder once to add the tools.",
-  "kinds": ["overlay"],
-  "entryPoints": {"overlay": "plugin/Toolbox.qml"}
+  "version": "0.3.0",
+  "description": "Open Toolbox from the bar to format JSON, convert text and use file tools. Optional integrations add Super+Space and Files actions.",
+  "kinds": [
+    "overlay",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "overlay": "plugin/Toolbox.qml",
+    "barWidget": "plugin/Launcher.qml"
+  },
+  "barWidget": {
+    "displayName": "Toolbox",
+    "description": "Open Toolbox from the bar to format JSON, convert text and use file tools. Optional integrations add Super+Space and Files actions.",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
 }

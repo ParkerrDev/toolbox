@@ -9,7 +9,7 @@ Resize photos, format JSON and run other small tools from the Omarchy menu.
 <details>
 <summary><b>Try a tool</b></summary>
 
-Press **Super+Space**, type a tool name and press **Enter**.
+Click the toolbox in your bar, type a tool name and press **Enter**. The optional desktop integration also adds Super+Space and Files actions.
 
 - **Format JSON**. Paste text, press Enter to see the result, then Enter again to copy.
 - **Resize an image**. In Files, right-click a picture and choose **Image Tools → Resize**. Enter the width in pixels, check the preview and press Enter to save beside the original.
@@ -20,31 +20,26 @@ Press **Super+Space**, type a tool name and press **Enter**.
 <details>
 <summary><a name="install-on-omarchy"></a><b>Install on Omarchy</b></summary>
 
-### From the plugin marketplace
-
-The marketplace installs the overlay. **Run the setup command once** in the plugin checkout to build the launcher and register the menu and Files actions. Review the source first. Like other shell plugins, Toolbox runs with your account's permissions.
-
-You need Git, Rust with Cargo, a C toolchain, uv, Quickshell, wl-clipboard and notify-send. File and media tools use FFmpeg, file, fontconfig, librsvg, Tesseract with English data and GnuPG. Screen recording uses wf-recorder. Setup installs the locked Python 3.13 environment and downloads two tokenizer vocabularies.
-
-If you have not yet added Toolbox, run the first command or use the marketplace install button.
+Install from the marketplace or run
 
 ```sh
-omarchy plugin add https://github.com/ParkerrDev/toolbox
+omarchy plugin add https://github.com/ParkerrDev/toolbox.git --enable
+```
+
+Click the toolbox in the bar. You can also open it with `omarchy-shell shell summon io.github.parkerrdev.toolbox '{}'`. The bundled text, JSON, CSV and calculator tools work offline using system Python. The plugin leaves your menu and Files configuration alone.
+
+For tools such as image resizing and PDF merging, choose **Download and continue** in the panel. This uses uv to cache the locked Python wheels from PyPI for your system Python. It requires no compiler, service or system package changes. Remove the cache under `~/.cache/omarchy-toolbox` to clear these downloads. Use Python 3.12 to 3.14.
+
+### Optional desktop integration
+
+For Super+Space, Files, the CLI, agent support, CSS minification and SVG optimization, use the full installer from the existing checkout. It needs Git, Rust with Cargo, a C toolchain and uv. It prepares Python 3.13 and two tokenizer vocabularies. Individual tools use wl-clipboard, notify-send, FFmpeg, file, fontconfig, librsvg, Tesseract with English data, GnuPG or wf-recorder.
+
+```sh
 cd ~/.config/omarchy/plugins/io.github.parkerrdev.toolbox
 ./install.sh
 ```
 
-### From a separate checkout
-
-If you already use the standalone checkout, update it in place. Use one installation method at a time.
-
-```sh
-git clone https://github.com/ParkerrDev/toolbox.git
-cd toolbox
-./install.sh
-```
-
-The installer adds searchable actions to Super+Space, enables the menu overlay and installs a Folio plugin. It links the launcher in `~/.local/bin`. Press **F5** in an existing Files window to refresh its actions. If installed outside a running Omarchy session, run `omarchy-shell shell rescanPlugins` and `omarchy plugin enable io.github.parkerrdev.toolbox` once in the session.
+If you already manage a separate checkout, run the script there instead. The installer adds searchable actions to Super+Space, enables the menu overlay and installs a Folio plugin. It links the launcher in `~/.local/bin`. Press **F5** in an existing Files window to refresh its actions. If installed outside a running Omarchy session, run `omarchy-shell shell rescanPlugins` and `omarchy plugin enable io.github.parkerrdev.toolbox` once in the session.
 
 </details>
 
@@ -70,9 +65,11 @@ Type to filter, use **↑** and **↓** to choose, then press **Enter** or click
 <details>
 <summary><a name="update-or-remove"></a><b>Update or remove</b></summary>
 
-After an Omarchy plugin update or a `git pull --ff-only` in a standalone checkout, rerun `./install.sh` there to refresh the runtime. The installer leaves edited integration files and menu entries alone. It builds and checks the new runtime beside the running one, swaps it in only after that passes, and keeps the previous runtime and a record of every desktop file it changes until setup finishes. If setup fails or is interrupted, that run or the next one puts everything back. Only one setup or removal runs at a time.
+For a standard installation use `omarchy plugin update io.github.parkerrdev.toolbox` or `omarchy plugin remove io.github.parkerrdev.toolbox`.
 
-From the checkout, run `./install.sh --remove` **before** removing the plugin. This disables the overlay and removes Toolbox's managed menu, Files actions, launcher link and installed skill. The runtime in `~/.local/share/omarchy-toolbox` (or `$XDG_DATA_HOME/omarchy-toolbox`) and package caches remain. A marketplace checkout belongs to Omarchy. Remove it last with `omarchy plugin remove io.github.parkerrdev.toolbox`. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
+If you added desktop integration, rerun `./install.sh` after updates to refresh that runtime. The installer leaves edited integration files and menu entries alone. It builds and checks the new runtime beside the running one, swaps it in only after that passes, and keeps the previous runtime and a record of every desktop file it changes until setup finishes. If setup fails or is interrupted, that run or the next one puts everything back. Only one setup or removal runs at a time.
+
+Only if you added desktop integration, run `./install.sh --remove` **before** removing the plugin. This disables the overlay and removes Toolbox's managed menu, Files actions, launcher link and installed skill. The runtime in `~/.local/share/omarchy-toolbox` (or `$XDG_DATA_HOME/omarchy-toolbox`) and package caches remain. A marketplace checkout belongs to Omarchy. Remove it last with `omarchy plugin remove io.github.parkerrdev.toolbox`. Remove a manually registered server with `codex mcp remove omarchy-toolbox`.
 
 </details>
 

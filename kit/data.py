@@ -154,10 +154,13 @@ def formatting(k, t, p, o, d):
         import jsbeautifier
 
         return jsbeautifier.beautify(t)
-    import cssbeautifier
-    import csscompressor
+    if "minifier" in k:
+        import csscompressor
 
-    return csscompressor.compress(t) if "minifier" in k else cssbeautifier.beautify(t)
+        return csscompressor.compress(t)
+    import cssbeautifier
+
+    return cssbeautifier.beautify(t)
 
 
 def table(rows, sep=","):

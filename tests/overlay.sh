@@ -21,6 +21,7 @@ if [[ ${1:-} == --installed ]]; then
   runtime="${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-toolbox"
   qml="$HOME/.config/omarchy/plugins/io.github.parkerrdev.toolbox/plugin/Toolbox.qml"
 else
+  touch "$runtime/.toolbox"
   cp target/release/omarchy-toolbox "$runtime"
   ln -s "$PWD"/{.venv,launch.py,kit,catalog.json} "$runtime/"
 fi

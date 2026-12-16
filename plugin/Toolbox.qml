@@ -159,7 +159,7 @@ Item {
 
   Process {
     id: engine
-    command: [root.runtime + "/.venv/bin/python", "-I", root.runtime + "/launch.py", "flow"]
+    command: ["python3", "-I", "-B", decodeURIComponent(String(Qt.resolvedUrl("flow.py")).slice(7)), root.runtime]
     stdinEnabled: true
     onStarted: write(JSON.stringify(root.request) + "\n")
     stdout: SplitParser {

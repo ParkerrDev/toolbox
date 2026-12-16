@@ -11,7 +11,7 @@ from functools import partial
 from itertools import islice
 from pathlib import Path
 
-from . import ACTIONS, CAT, MAX_TEXT, publish, search, worker
+from . import ACTIONS, CAT, MAX_TEXT, portable, publish, search, worker
 
 PRIVATE = {"password", "new_password", "secret"}
 RASTER = {
@@ -218,7 +218,32 @@ class Menu:
                 data["name"], partial(self.select, key), label(data["group"]), "", key
             )
 
+    def enable_extra(self, key):
+        portable.enable()
+        self.select(key)
+
     def select(self, key):
+        edition = os.environ.get("TOOLBOX_EDITION")
+        if edition in ("core", "wheels") and key in portable.DESKTOP:
+            self.show(
+                self.previous(),
+                title=CAT[key]["name"],
+                body="This tool needs the optional desktop integration. See the installation guide.",
+            )
+            self.row("Back to tools", self.tools)
+            return
+        if edition == "core" and not portable.offline(key, ACTIONS[key]):
+            self.show(
+                self.previous(),
+                title=CAT[key]["name"],
+                body="This tool needs extra Python libraries. Download the locked packages from PyPI once and keep them in your cache. Your files stay local.",
+            )
+            self.row(
+                "Download and continue",
+                partial(self.enable_extra, key),
+            )
+            self.row("Back to tools", self.tools)
+            return
         self.key = key
         self.item = ACTIONS[key]
         self.text, self.options = self.drafts.get(
