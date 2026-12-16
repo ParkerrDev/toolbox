@@ -183,15 +183,13 @@ def publish(source, dest):
 
 
 def worker(key, text, files, options, tmp):
-    from . import portable
-
     job = json.dumps([key, text, list(map(str, files)), options or {}, str(tmp)])
     with subprocess.Popen(
         [
-            portable.worker_python or sys.executable,
+            sys.executable,
             "-I",
             "-B",
-            *(["-S"] if sys.flags.no_site and not portable.worker_python else []),
+            *(["-S"] if sys.flags.no_site else []),
             ROOT / "launch.py",
             "worker",
         ],
@@ -264,6 +262,10 @@ def main():
         "TIKTOKEN_CACHE_DIR", str(Path.home() / ".cache" / "omarchy-toolbox" / "tokens")
     )
     os.umask(0o077)
+    if sys.flags.no_site:
+        from . import portable
+
+        portable.restore()
     args = sys.argv[1:]
     if args and args[0] not in ("worker", "mcp", "run", "search", "flow"):
         try:

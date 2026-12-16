@@ -14,12 +14,5 @@ if (runtime / ".toolbox").is_file() and python.is_file() and os.access(python, o
     os.environ.pop("TOOLBOX_EDITION", None)
     os.execv(python, [str(python), "-I", "-B", str(app), "flow"])
 
-sys.path.insert(0, str(root))
-from kit import portable  # noqa: E402
-
-python = portable.cached()
-if python:
-    os.environ["TOOLBOX_EDITION"] = "wheels"
-    os.execv(python, [str(python), "-I", "-B", str(app), "flow"])
 os.environ["TOOLBOX_EDITION"] = "core"
 os.execv(sys.executable, [sys.executable, "-I", "-B", "-S", str(app), "flow"])

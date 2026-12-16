@@ -28,7 +28,7 @@ omarchy plugin add https://github.com/ParkerrDev/toolbox.git --enable
 
 Click the toolbox in the bar. You can also open it with `omarchy-shell shell summon io.github.parkerrdev.toolbox '{}'`. The bundled text, JSON, CSV and calculator tools work offline using system Python. The plugin leaves your menu and Files configuration alone.
 
-For tools such as image resizing and PDF merging, choose **Download and continue** in the panel. This uses uv to cache the locked Python wheels from PyPI for your system Python. It requires no compiler, service or system package changes. Remove the cache under `~/.cache/omarchy-toolbox` to clear these downloads. Use Python 3.12 to 3.14.
+For tools such as image resizing and PDF merging, choose **Download and continue** in the panel. This uses uv to cache the locked Python wheels from PyPI for your system Python. It requires no compiler, service or system package changes. Remove the cache under `~/.cache/omarchy-toolbox` to clear these downloads. Use Python 3.12 to 3.14. The plugin runs system Python in isolated mode and loads optional packages only from a private cache. Linked paths, shared writable directories or folders controlled by another account leave the offline tools available.
 
 ### Optional desktop integration
 
